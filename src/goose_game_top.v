@@ -36,8 +36,10 @@ module tt_um_goose_game(
   wire [9:0] vpos;
 
   // User Inputs (active-low, directly from debounced buttons)
-  wire jump_button = ~ui_in[0];
-  wire reset_button = ~ui_in[1];
+  wire jump_button;
+  wire reset_button;
+  
+  
 
   // ============================================================================
   // Inter-Module Signals
@@ -60,6 +62,17 @@ module tt_um_goose_game(
   wire collision;
   
 
+
+  /* gamepad pmod */
+  wire gamepad_is_present;
+  wire gamepad_up;
+  wire gamepad_x;
+  wire gamepad_start;
+	wire gamepad_pmod_latch = ui_in[4];
+	wire gamepad_pmod_clk = ui_in[5];
+	wire gamepad_pmod_data = ui_in[6];
+  
+  
   // ============================================================================
   // Output Assignments
   // ============================================================================
@@ -73,12 +86,45 @@ module tt_um_goose_game(
   
   /* verilator lint_off UNUSEDSIGNAL */
   // Suppress unused signals warning for standard interface
-  wire _unused_ok = &{ena, ui_in[7:2], uio_in};
+  wire _unused_ok = &{ena, ui_in[3:2], uio_in};
   /* verilator lint_on UNUSEDSIGNAL */
+  
 
+  always @(posedge clk) begin
+    if (gamepad_is_present)
+      begin
+        jump_button <= (gamepad_up || gamepad_x);
+        reset_button <= gamepad_start;
+      end
+    else
+      begin
+        jump_button <= ~ui_in[0];
+        reset_button <= ~ui_in[1];
+      end
+  end
+    
   // ============================================================================
   // Module Instantiations
   // ============================================================================
+
+
+      gamepad_pmod_single gamepad_pmod (
+        // Inputs:
+        .clk(clk),
+        .rst_n(rst_n),
+        .pmod_latch(gamepad_pmod_latch),
+        .pmod_clk(gamepad_pmod_clk),
+        .pmod_data(gamepad_pmod_data),
+
+        // Outputs:
+        .is_present(gamepad_is_present),
+        .up(gamepad_up),
+        .x(gamepad_x),
+        .start(gamepad_start)
+      );
+
+
+
 
   // VGA sync generator
   hvsync_generator hvsync_gen(
